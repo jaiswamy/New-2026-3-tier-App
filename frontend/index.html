@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudTask — 3-Tier AWS App</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 60px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge.offline {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+    }
+
+    button.add-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 0 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button.add-btn:hover { background: var(--primary-hover); }
+    button.add-btn:active { transform: scale(0.98); }
+
+    ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 10px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    li:hover {
+      border-color: #475569;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid var(--muted);
+      display: grid;
+      place-items: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    li.done .checkbox {
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    li.done .checkbox::after {
+      content: "✓";
+      color: #0f172a;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .task-title {
+      font-size: 0.95rem;
+      transition: color 0.2s;
+      word-break: break-word;
+    }
+
+    li.done .task-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .del-btn:hover {
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 0;
+      font-size: 0.9rem;
+    }
+
+    .footer {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>CloudTask Manager</h1>
+      <span id="statusBadge" class="badge"><span class="dot"></span> API Connected</span>
+    </div>
+
+    <form class="input-group" onsubmit="addTask(event)">
+      <input id="taskInput" type="text" placeholder="Add a new infrastructure task..." autocomplete="off" />
+      <button type="submit" class="add-btn">Add</button>
+    </form>
+
+    <ul id="taskList"></ul>
+
+    <div class="footer">
+      <span>ALB → Private FE → Private BE → Private MySQL</span>
+      <span id="taskCount">0 tasks</span>
+    </div>
+  </div>
+
+  <script>
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function setHealth(ok) {
+      const badge = document.getElementById('statusBadge');
+      badge.className = ok ? 'badge' : 'badge offline';
+      badge.innerHTML = ok
+        ? '<span class="dot"></span> Private API Online'
+        : '<span class="dot"></span> API Unreachable';
+    }
+
+    async function loadTasks() {
+      try {
+        const res = await fetch('/api/tasks');
+        if (!res.ok) throw new Error();
+        const tasks = await res.json();
+        setHealth(true);
+
+        const list = document.getElementById('taskList');
+        document.getElementById('taskCount').textContent =
+          `${tasks.filter(t => !t.completed).length} remaining`;
+
+        if (tasks.length === 0) {
+          list.innerHTML = '<div class="empty">No tasks yet. Add one above to test MySQL persistence.</div>';
+          return;
+        }
+
+        list.innerHTML = tasks.map(t => `
+          <li class="${t.completed ? 'done' : ''}">
+            <div class="task-left" onclick="toggleTask(${t.id})">
+              <div class="checkbox"></div>
+              <span class="task-title">${escapeHtml(t.title)}</span>
+            </div>
+            <button class="del-btn" title="Delete" onclick="deleteTask(${t.id})">✕</button>
+          </li>
+        `).join('');
+      } catch {
+        setHealth(false);
+      }
+    }
+
+    async function addTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('taskInput');
+      const title = input.value.trim();
+      if (!title) return;
+
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      input.value = '';
+      loadTasks();
+    }
+
+    async function toggleTask(id) {
+      await fetch(`/api/tasks/${id}`, { method: 'PATCH' });
+      loadTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+      loadTasks();
+    }
+
+    loadTasks();
+  </script>
+</body>
+</html>
