@@ -1,0 +1,35 @@
+services:
+  database:
+    build: ./database
+    restart: always
+    networks:
+      - db-tier
+
+  backend:
+    build: ./backend
+    restart: always
+    environment:
+      - PORT=3000
+      - DB_HOST=database
+      - DB_USER=app_user
+      - DB_PASS=StrongPassword123!
+      - DB_NAME=tasks_db
+    depends_on:
+      - database
+    networks:
+      - app-tier
+      - db-tier
+
+  frontend:
+    build: ./frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - app-tier
+
+networks:
+  app-tier:
+  db-tier:
