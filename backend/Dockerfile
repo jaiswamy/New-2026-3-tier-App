@@ -6,7 +6,7 @@ RUN npm init -y && npm install express mysql2 dotenv
 
 # Copy application files
 COPY server.js .
-COPY .env .
+COPY .env.example ./.env
 
 EXPOSE 3000
 
